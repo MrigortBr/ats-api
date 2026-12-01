@@ -41,6 +41,8 @@ import { EquipamentoConvenioModule } from "./modules/equipamento-convenio/equipa
 import { UsuarioInternoModule } from "./modules/usuario-interno/usuario-interno.module";
 import { AceleradoresModule } from "./modules/aceleradores/aceleradores.module";
 import { AparelhosDecanModule } from "./modules/aparelhos-decan/aparelhos-decan.module";
+import { PainelEquipamentosModule } from "./modules/painel-equipamentos/painel-equipamentos.module";
+import { PainelTransportesModule } from "./modules/painel-transportes/painel-transportes.module";
 
 @Module({
     controllers: [AppController],
@@ -105,6 +107,8 @@ import { AparelhosDecanModule } from "./modules/aparelhos-decan/aparelhos-decan.
         AceleradoresModule,
         // Entregas de equipamentos do DECAN + produção do relatório
         AparelhosDecanModule,
+        PainelEquipamentosModule,
+        PainelTransportesModule,
     ],
 })
 export class AppModule {}

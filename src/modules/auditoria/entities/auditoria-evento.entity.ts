@@ -6,6 +6,8 @@ export const TIPOS_EVENTO = [
     "LOGIN_FALHA",
     "LOGOUT",
     "SESSAO_REUSO",
+    "SENHA_ALTERADA",
+    "PERFIL_ALTERADO",
     "AUDITORIA_CONSULTA",
     "AUDITORIA_VERIFICACAO",
 ] as const;

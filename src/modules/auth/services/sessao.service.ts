@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { ConflictException, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { IsNull, Repository } from "typeorm";
+import { IsNull, Not, Repository } from "typeorm";
 import { Sessao } from "../entities/sessao.entity";
 import { Users } from "../entities/user.entity";
 import { AuditoriaEventosService } from "../../auditoria/auditoria-eventos.service";
@@ -189,6 +189,12 @@ export class SessaoService {
         );
     }
 
+    /** Quando nasceu a sessao (o login), mesmo depois de varias renovacoes do token. */
+    async inicioDaSessao(sid: string, userId: number): Promise<Date | null> {
+        const s = await this.sessoes.findOne({ where: { id: sid, userId }, select: { id: true, sessionStartedAt: true } });
+        return s?.sessionStartedAt ?? null;
+    }
+
     /** Id e e-mail do usuario (auditoria). */
     async identificarUsuario(userId: number): Promise<{ id: number; email: string } | null> {
         const u = await this.users.findOne({ where: { id: userId }, select: { id: true, email: true }, withDeleted: true });
@@ -198,6 +204,14 @@ export class SessaoService {
     /** Troca de senha, remocao de usuario ou deteccao de reuso: derruba todas as sessoes. */
     async revogarTodasDoUsuario(userId: number, motivo: MotivoRevogacao): Promise<void> {
         await this.sessoes.update({ userId, revokedAt: IsNull() }, { revokedAt: new Date(), revokedReason: motivo });
+    }
+
+    /** Troca de senha pelo proprio usuario: derruba as outras sessoes e mantem a atual. */
+    async revogarOutrasDoUsuario(userId: number, sidAtual: string, motivo: MotivoRevogacao): Promise<void> {
+        await this.sessoes.update(
+            { userId, id: Not(sidAtual), revokedAt: IsNull() },
+            { revokedAt: new Date(), revokedReason: motivo },
+        );
     }
 
     /** Remove sessoes mortas ha mais de 30 dias. */

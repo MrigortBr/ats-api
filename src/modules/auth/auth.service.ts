@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import * as bcrypt from "bcrypt";
 import { AuthRepository } from "./auth.repository";
@@ -157,6 +157,50 @@ export class AuthService {
             companyId:    dbUser.companyId ?? null,
         });
         return { access_token: token, refresh_token: sessao.refreshToken, csrfToken: sessao.csrf };
+    }
+
+    /**
+     * Troca de senha pelo proprio usuario. Exige a senha atual e encerra as demais sessoes
+     * (a que fez a troca continua). Erros sao 400, nao 401: o front trata 401 como sessao expirada.
+     */
+    async alterarSenha(userId: number, sidAtual: string | null, senhaAtual: string, novaSenha: string): Promise<void> {
+        const user = await this.authRepository.findById(userId);
+        if (!user) throw new UnauthorizedException("Sessao invalida ou expirada.");
+
+        if (!(await bcrypt.compare(senhaAtual, user.password))) {
+            throw new BadRequestException("Senha atual incorreta.");
+        }
+        if (novaSenha === senhaAtual) {
+            throw new BadRequestException("A nova senha deve ser diferente da atual.");
+        }
+        // O bcrypt ignora tudo depois de 72 bytes (acentos ocupam mais de 1 byte).
+        if (Buffer.byteLength(novaSenha, "utf8") > 72) {
+            throw new BadRequestException("A nova senha e longa demais.");
+        }
+
+        const hash = await bcrypt.hash(novaSenha, Number(process.env.HASH_AMOUNT ?? 12));
+        await this.authRepository.updatePassword(userId, hash);
+
+        if (sidAtual) await this.sessaoService.revogarOutrasDoUsuario(userId, sidAtual, "senha_alterada");
+        else await this.sessaoService.revogarTodasDoUsuario(userId, "senha_alterada");
+    }
+
+    /** Nome e sobrenome do proprio usuario. Devolve o antes e o depois (auditoria). */
+    async alterarNome(userId: number, nome: string, sobrenome: string) {
+        const user = await this.authRepository.findById(userId);
+        if (!user) throw new UnauthorizedException("Sessao invalida ou expirada.");
+
+        const antes = { nome: user.name, sobrenome: user.surname };
+        const mudou = antes.nome !== nome || antes.sobrenome !== sobrenome;
+        if (mudou) await this.authRepository.updateName(userId, nome, sobrenome);
+        return { mudou, antes, depois: { nome, sobrenome } };
+    }
+
+    /** Data de criacao da conta (pagina de perfil). */
+    async contaCriadaEm(userId: number): Promise<Date> {
+        const user = await this.authRepository.findById(userId);
+        if (!user) throw new UnauthorizedException("Sessao invalida ou expirada.");
+        return user.createdAt;
     }
 
     /** Le o JWT de acesso sem lancar erro (expirado/invalido -> null). So para o logout de tokens legados. */

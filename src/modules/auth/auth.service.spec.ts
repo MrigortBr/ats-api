@@ -4,7 +4,7 @@ import { JwtService } from "@nestjs/jwt";
 // uuid v14 é ESM — mockar antes de importar o service
 let _jtiCounter = 0;
 jest.mock("uuid", () => ({ v4: jest.fn(() => `jti-${++_jtiCounter}`) }));
-jest.mock("bcrypt", () => ({ compare: jest.fn().mockResolvedValue(true) }));
+jest.mock("bcrypt", () => ({ compare: jest.fn().mockResolvedValue(true), hash: jest.fn().mockResolvedValue("novo-hash") }));
 
 import { AuthService } from "./auth.service";
 import * as bcrypt from "bcrypt"; // mocked above
@@ -54,6 +54,8 @@ function makeSessaoService(): jest.Mocked<SessaoService> {
         criar: jest.fn().mockResolvedValue({ refreshToken: "refresh-1", sid: "10", csrf: "csrf-1" }),
         rotacionar: jest.fn().mockResolvedValue({ refreshToken: "refresh-2", sid: "11", csrf: "csrf-2", userId: 1 }),
         revogarPorToken: jest.fn().mockResolvedValue(undefined),
+        revogarOutrasDoUsuario: jest.fn().mockResolvedValue(undefined),
+        revogarTodasDoUsuario: jest.fn().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<SessaoService>;
 }
 
@@ -72,6 +74,60 @@ describe("AuthService", () => {
         service       = new AuthService(authRepo, jwtService, sessaoService);
 
         (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+    });
+
+    // ── troca de senha ─────────────────────────────────────────────────────────
+
+    describe("alterarSenha", () => {
+        const updatePassword = jest.fn();
+
+        beforeEach(() => {
+            updatePassword.mockReset();
+            authRepo = makeRepo({ findById: jest.fn().mockResolvedValue(makeUser()), updatePassword });
+            service  = new AuthService(authRepo, jwtService, sessaoService);
+        });
+
+        it("grava o hash novo e derruba so as outras sessoes", async () => {
+            await service.alterarSenha(1, "10", "senha-atual", "senha-nova-bem-longa");
+            expect(updatePassword).toHaveBeenCalledWith(1, "novo-hash");
+            expect(sessaoService.revogarOutrasDoUsuario).toHaveBeenCalledWith(1, "10", "senha_alterada");
+            expect(sessaoService.revogarTodasDoUsuario).not.toHaveBeenCalled();
+        });
+
+        it("sem sid (token legado) derruba todas as sessoes", async () => {
+            await service.alterarSenha(1, null, "senha-atual", "senha-nova-bem-longa");
+            expect(sessaoService.revogarTodasDoUsuario).toHaveBeenCalledWith(1, "senha_alterada");
+        });
+
+        it("recusa senha atual errada sem gravar nada", async () => {
+            (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+            await expect(service.alterarSenha(1, "10", "errada", "senha-nova-bem-longa")).rejects.toThrow("Senha atual incorreta.");
+            expect(updatePassword).not.toHaveBeenCalled();
+        });
+
+        it("recusa senha igual a atual e senha acima de 72 bytes", async () => {
+            await expect(service.alterarSenha(1, "10", "mesma-senha-longa", "mesma-senha-longa")).rejects.toThrow("diferente");
+            await expect(service.alterarSenha(1, "10", "senha-atual", "ç".repeat(40))).rejects.toThrow("longa demais");
+            expect(updatePassword).not.toHaveBeenCalled();
+        });
+    });
+
+    // ── nome ───────────────────────────────────────────────────────────────────
+
+    describe("alterarNome", () => {
+        it("grava so quando muda e devolve o antes e o depois", async () => {
+            const updateName = jest.fn();
+            authRepo = makeRepo({ findById: jest.fn().mockResolvedValue(makeUser()), updateName });
+            service  = new AuthService(authRepo, jwtService, sessaoService);
+
+            await expect(service.alterarNome(1, "João", "Silva")).resolves.toMatchObject({ mudou: false });
+            expect(updateName).not.toHaveBeenCalled();
+
+            await expect(service.alterarNome(1, "João", "Souza")).resolves.toEqual({
+                mudou: true, antes: { nome: "João", sobrenome: "Silva" }, depois: { nome: "João", sobrenome: "Souza" },
+            });
+            expect(updateName).toHaveBeenCalledWith(1, "João", "Souza");
+        });
     });
 
     // ── login — casos de erro ──────────────────────────────────────────────────

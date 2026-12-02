@@ -1,10 +1,12 @@
-import { Body, ConflictException, Controller, ForbiddenException, Get, HttpException, Logger, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, Get, HttpException, Logger, Patch, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service";
 import { TokenBlocklistService } from "./services/token-blocklist.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { LoginDto } from "./dto/create-user.dto";
+import { AlterarSenhaDto } from "./dto/alterar-senha.dto";
+import { AlterarNomeDto } from "./dto/alterar-nome.dto";
 import { TermoAceiteService } from "../termo/termo-aceite.service";
 import { extractRequestOrigin } from "../termo/request-origin";
 import { AuditoriaEventosService } from "../auditoria/auditoria-eventos.service";
@@ -147,6 +149,51 @@ export class AuthController {
     me(@Req() req: Request) {
         // req.user e populado pelo JwtStrategy.validate() — a sessao ja foi validada no banco la
         return req.user;
+    }
+
+    /** Dados da conta para a pagina de perfil: so os do proprio usuario. */
+    @Get("/perfil")
+    @UseGuards(JwtAuthGuard)
+    async perfil(@Req() req: Request) {
+        const u = req.user as { id: number; sid: string | null };
+        const inicio = u.sid ? await this.sessaoService.inicioDaSessao(u.sid, u.id) : null;
+        const [criadaEm, acessoAnterior] = await Promise.all([
+            this.authService.contaCriadaEm(u.id),
+            this.auditoria.loginAnterior(u.id, inicio),
+        ]);
+        return { criadaEm, acessoAnterior };
+    }
+
+    /** Nome e sobrenome do usuario logado. O front renova a sessao em seguida (o JWT leva o nome). */
+    @Patch("/perfil")
+    @UseGuards(JwtAuthGuard)
+    @Throttle({ default: { limit: 10, ttl: 60_000 } })
+    async alterarNome(@Body() body: AlterarNomeDto, @Req() req: Request) {
+        const u = req.user as { id: number; email: string; sid: string | null };
+        const r = await this.authService.alterarNome(u.id, body.nome, body.sobrenome);
+        if (r.mudou) {
+            await this.auditoria.registrarSemFalhar({
+                tipo: "PERFIL_ALTERADO",
+                usuario: { id: u.id, email: u.email },
+                detalhes: { origem: extractRequestOrigin(req), sessaoId: u.sid, resultado: { antes: r.antes, depois: r.depois } },
+            });
+        }
+        return { message: "Dados atualizados" };
+    }
+
+    /** Troca de senha do usuario logado (pagina de perfil). Limite baixo: confere a senha atual. */
+    @Post("/change-password")
+    @UseGuards(JwtAuthGuard)
+    @Throttle({ default: { limit: 5, ttl: 60_000 } })
+    async alterarSenha(@Body() body: AlterarSenhaDto, @Req() req: Request) {
+        const u = req.user as { id: number; email: string; sid: string | null };
+        await this.authService.alterarSenha(u.id, u.sid, body.senhaAtual, body.novaSenha);
+        await this.auditoria.registrarSemFalhar({
+            tipo: "SENHA_ALTERADA",
+            usuario: { id: u.id, email: u.email },
+            detalhes: { origem: extractRequestOrigin(req), sessaoId: u.sid },
+        });
+        return { message: "Senha alterada com sucesso" };
     }
 
     /**

@@ -33,6 +33,14 @@ export class AuthRepository {
         });
     }
 
+    async updatePassword(id: number, passwordHash: string): Promise<void> {
+        await this.userRepository.update(id, { password: passwordHash });
+    }
+
+    async updateName(id: number, name: string, surname: string): Promise<void> {
+        await this.userRepository.update(id, { name, surname });
+    }
+
     async create(data: CreateUserData): Promise<Users> {
         const user = this.userRepository.create({
             name:      data.name,

@@ -78,6 +78,21 @@ describe("AuditoriaEventosService", () => {
         expect(salvos[0].userEmail).toBeNull();
     });
 
+    it("loginAnterior busca antes do inicio da sessao; sem ele, pula o mais recente", async () => {
+        const recente = new Date("2026-12-02T10:00:00Z");
+        const antigo = new Date("2026-12-01T08:00:00Z");
+        const find = jest.fn()
+            .mockResolvedValueOnce([{ ocorridoEm: antigo }])
+            .mockResolvedValueOnce([{ ocorridoEm: recente }, { ocorridoEm: antigo }])
+            .mockResolvedValueOnce([]);
+        const svc = new AuditoriaEventosService({ find } as never, {} as never);
+
+        await expect(svc.loginAnterior(3, recente)).resolves.toEqual(antigo);
+        expect(find.mock.calls[0][0]).toMatchObject({ take: 1, where: { userId: 3, tipo: "LOGIN_SUCESSO" } });
+        await expect(svc.loginAnterior(3, null)).resolves.toEqual(antigo);
+        await expect(svc.loginAnterior(3, recente)).resolves.toBeNull();
+    });
+
     it("registrarSemFalhar nao propaga erro do banco", async () => {
         const { users } = makeRepos();
         const repo = { manager: { transaction: jest.fn().mockRejectedValue(new Error("db fora")) } };

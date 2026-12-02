@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { LessThan, Repository } from "typeorm";
 import { AuditoriaEvento, type TipoEvento } from "./entities/auditoria-evento.entity";
 import { Users } from "../auth/entities/user.entity";
 import type { RequestOrigin } from "../termo/request-origin";
@@ -112,6 +112,24 @@ export class AuditoriaEventosService {
         } catch (err) {
             this.logger.error(`Falha ao registrar evento ${evento.tipo}: ${(err as Error).message}`);
         }
+    }
+
+    /**
+     * Login anterior ao da sessao atual (pagina de perfil). `inicioDaSessao` e o momento em que a
+     * sessao atual nasceu: o proprio login dela e gravado depois. Sem ele, pula o mais recente.
+     */
+    async loginAnterior(userId: number, inicioDaSessao: Date | null): Promise<Date | null> {
+        const eventos = await this.repo.find({
+            select: { id: true, ocorridoEm: true },
+            where: {
+                userId,
+                tipo: "LOGIN_SUCESSO",
+                ...(inicioDaSessao ? { ocorridoEm: LessThan(inicioDaSessao) } : {}),
+            },
+            order: { ocorridoEm: "DESC" },
+            take: inicioDaSessao ? 1 : 2,
+        });
+        return eventos[inicioDaSessao ? 0 : 1]?.ocorridoEm ?? null;
     }
 
     /** Falha de login: identifica o usuario pelo e-mail digitado, se existir. */

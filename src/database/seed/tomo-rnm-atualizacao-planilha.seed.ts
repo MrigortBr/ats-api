@@ -42,7 +42,7 @@ interface CampoSource {
     cnpj: string;
     gestao: string;
     naturezaJuridica: string;
-    status: string;
+    status: string | string[];
     contract: string;
     deliveryDate: string;
 }
@@ -63,7 +63,8 @@ const RNM: CampoSource = {
     gestao: "Tipo de Gestão",
     naturezaJuridica: "Natureza Jurídica/Categoria",
     // No RNM, o campo de status exibido pelo painel já representa a etapa do contrato.
-    status: "Previsão de Entrega (Etapa)",
+    // A coluna passou a se chamar "contrato" na planilha; o nome antigo ainda é aceito.
+    status: ["Previsão de Entrega (Etapa)", "contrato"],
     contract: "",
     deliveryDate: "Data Estimada/MS Entrega Equipamento",
 };
@@ -228,10 +229,11 @@ function lerAba(workbook: XLSX.WorkBook, aba: string, campos: CampoSource, modul
         const label = texto(value);
         if (label) columns.set(normalizar(label), index);
     });
-    const col = (label: string, required = true): number | undefined => {
-        if (!label) return undefined;
-        const index = columns.get(normalizar(label));
-        if (index === undefined && required) throw new Error(`Coluna "${label}" não encontrada na aba "${aba}".`);
+    const col = (label: string | string[], required = true): number | undefined => {
+        const nomes = (Array.isArray(label) ? label : [label]).filter(Boolean);
+        if (!nomes.length) return undefined;
+        const index = nomes.map(nome => columns.get(normalizar(nome))).find(i => i !== undefined);
+        if (index === undefined && required) throw new Error(`Coluna "${nomes.join('" ou "')}" não encontrada na aba "${aba}".`);
         return index;
     };
 
@@ -272,8 +274,10 @@ function lerAba(workbook: XLSX.WorkBook, aba: string, campos: CampoSource, modul
 /** UF cujas datas de entrega a planilha não deve alterar (decisão do gestor: PI mantém a data do sistema). */
 const UF_SEM_ATUALIZAR_ENTREGA = new Set(["PI"]);
 
+/** Só grava data de verdade: textos como "não definido" deixariam o hospital como entregue na tela. */
 function entregaAtualizavel(item: LinhaPlanilha): string | undefined {
-    return item.uf && UF_SEM_ATUALIZAR_ENTREGA.has(item.uf) ? undefined : item.deliveryDate;
+    if (item.uf && UF_SEM_ATUALIZAR_ENTREGA.has(item.uf)) return undefined;
+    return item.deliveryDate && /^\d{2}\/\d{2}\/\d{4}$/.test(item.deliveryDate) ? item.deliveryDate : undefined;
 }
 
 async function atualizar(modulo: Modulo, linhas: LinhaPlanilha[], dry: boolean): Promise<void> {
@@ -306,10 +310,10 @@ async function atualizar(modulo: Modulo, linhas: LinhaPlanilha[], dry: boolean):
                 await ds.query(
                     `UPDATE hospital SET
                         cnpj = COALESCE(NULLIF($2, ''), cnpj),
-                        gestao = COALESCE(NULLIF($3, ''), gestao),
-                        natureza_juridica = COALESCE(NULLIF($4, ''), natureza_juridica)
+                        gestao = COALESCE(NULLIF($3, ''), gestao)
                      WHERE id = (SELECT hospital_id FROM ${table} WHERE id = $1)`,
-                    [existing.id, item.cnpj ?? "", item.gestao ?? "", item.naturezaJuridica ?? ""],
+                    // Natureza jurídica não é gravada: a planilha mistura grafias e o banco já está padronizado.
+                    [existing.id, item.cnpj ?? "", item.gestao ?? ""],
                 );
             }));
         }
@@ -320,7 +324,7 @@ async function atualizar(modulo: Modulo, linhas: LinhaPlanilha[], dry: boolean):
     console.log(`\n${modulo.toUpperCase()}`);
     console.log(`${dry ? "Seriam atualizados" : "Atualizados"}: ${pendentes.length}`);
     console.log(`Datas de entrega que mudam: ${mudancasData.length}`);
-    console.log(`Datas de entrega de UF preservada (PI) que a planilha mudaria e não foram tocadas: ${piPreservadas.length}`);
+    console.log(`Datas da planilha não gravadas (PI ou valor que não é data): ${piPreservadas.length}`);
     for (const item of piPreservadas) console.log(`  ${item.cnes} (${item.uf}): mantém ${porCnes.get(item.cnes)!.deliveryDate ?? "(vazio)"} (planilha ${item.deliveryDate})`);
     for (const item of mudancasData.slice(0, 80)) {
         console.log(`  ${item.cnes}: ${porCnes.get(item.cnes)!.deliveryDate ?? "(vazio)"} -> ${entregaAtualizavel(item)}`);

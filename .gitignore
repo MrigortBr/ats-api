@@ -78,3 +78,6 @@ src/database/seed/*
 
 # context handoff (não versionar)
 CONTEXT.md
+
+# Cópias locais do banco antes de cargas
+backups/

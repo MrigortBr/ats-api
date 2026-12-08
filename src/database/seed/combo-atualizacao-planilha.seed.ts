@@ -12,6 +12,8 @@ import * as path from "path";
  * equipamentos novos nem depende de pareamento por nome/serial. Para os
  * registros não bloqueados, a planilha é a fonte de verdade dos campos
  * operacionais. Registros bloqueados manualmente (`locked_by`) são preservados.
+ * A data de entrega do PI não é alterada: ela vem de fonte própria
+ * (`combo-entregas-pi.seed.ts`).
  *
  * Uso:
  *   npm run seed:combo-atualizacao -- "C:\\caminho\\planilha.xlsx" --dry
@@ -111,6 +113,8 @@ function cellValue(cell: ExcelJS.Cell): Scalar {
 function text(value: Scalar): string | undefined {
     if (value == null || value === "") return undefined;
     if (value instanceof Date) {
+        // Célula de data com 0 vira 30/12/1899 no Excel: é vazio, não data.
+        if (value.getUTCFullYear() < 1901) return undefined;
         const day = String(value.getUTCDate()).padStart(2, "0");
         const month = String(value.getUTCMonth() + 1).padStart(2, "0");
         return `${day}/${month}/${value.getUTCFullYear()}`;
@@ -282,7 +286,7 @@ async function main(): Promise<void> {
                         serial_number = $5,
                         expedition_date = $6,
                         delivery_forecast = $7,
-                        delivery_date = $8,
+                        delivery_date = CASE WHEN uf = 'PI' THEN delivery_date ELSE $8 END,
                         installation_date = $9,
                         training_date = $10,
                         delivery_status = $11,

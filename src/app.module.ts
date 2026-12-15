@@ -22,6 +22,7 @@ import { ConsolidadoModule } from "./modules/consolidado/consolidado.module";
 import { HospitalModule } from "./modules/hospital/hospital.module";
 import { ComboImportModule } from "./modules/combo-import/combo-import.module";
 import { CibModule } from "./modules/cib/cib.module";
+import { ApanhadoModule } from "./modules/apanhado/apanhado.module";
 import { RnmDocumentModule } from "./modules/rnm-document/rnm-document.module";
 import { CusteioModule } from "./modules/custeio/custeio.module";
 import { CotaGeralMunicipioModule } from "./modules/cota-geral-municipio/cota-geral-municipio.module";
@@ -73,6 +74,7 @@ import { PainelTransportesModule } from "./modules/painel-transportes/painel-tra
         ComboImportModule,
         // CIB
         CibModule,
+        ApanhadoModule,
         // RNM Documents
         RnmDocumentModule,
         // Cota Geral - Municipios

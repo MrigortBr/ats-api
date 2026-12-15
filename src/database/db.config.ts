@@ -15,6 +15,7 @@ import { HospitalTomo } from "../modules/hospital/entities/hospital-tomo.entity"
 import { HospitalRnm } from "../modules/hospital/entities/hospital-rnm.entity";
 import { ComboConsult } from "../modules/hospital/entities/combo-consult.entity";
 import { CibDocument } from "../modules/cib/entities/cib-document.entity";
+import { ApanhadoDocument } from "../modules/apanhado/entities/apanhado-document.entity";
 import { RnmDocument } from "../modules/rnm-document/entities/rnm-document.entity";
 import { UfFluxoComentario } from "../modules/uf/entities/uf-fluxo-comentario.entity";
 import { CusteioResponsavel } from "../modules/custeio/entities/custeio-responsavel.entity";
@@ -57,7 +58,7 @@ export const DB_ENTITIES: EntityClass[] = [
     Uf, TransportRtx, TransportTrs, GeneralQuota,
     DeliveredRtxTrs, DeliveredGeneralQuota, TransportValue,
     Hospital, HospitalTomo, HospitalRnm, ComboConsult,
-    CibDocument, RnmDocument, CotaGeralMunicipio, CusteioResponsavel, CusteioAtendido, CusteioMunicipioRef, CusteioDistanciaCache, CusteioProjecao, CusteioIncentivoProjecao,
+    CibDocument, ApanhadoDocument, RnmDocument, CotaGeralMunicipio, CusteioResponsavel, CusteioAtendido, CusteioMunicipioRef, CusteioDistanciaCache, CusteioProjecao, CusteioIncentivoProjecao,
     EmpresaProblem,
     Document,
     TomoDocument,

@@ -35,6 +35,7 @@ import { TomoDocumentModule } from "./modules/tomo-document/tomo-document.module
 import { AceleradorObservacaoModule } from "./modules/acelerador-observacao/acelerador-observacao.module";
 import { ComboEquipamentoObservacaoModule } from "./modules/combo-equipamento-observacao/combo-equipamento-observacao.module";
 import { ComboProducaoModule } from "./modules/combo-producao/combo-producao.module";
+import { ComboMonitoramentoContatoModule } from "./modules/combo-monitoramento-contato/combo-monitoramento-contato.module";
 import { ComboEstabelecimentoObservacaoModule } from "./modules/combo-estabelecimento-observacao/combo-estabelecimento-observacao.module";
 import { TomoObservacaoModule } from "./modules/tomo-observacao/tomo-observacao.module";
 import { RnmObservacaoModule } from "./modules/rnm-observacao/rnm-observacao.module";
@@ -96,6 +97,8 @@ import { PainelTransportesModule } from "./modules/painel-transportes/painel-tra
         ComboEquipamentoObservacaoModule,
         // Combo Estabelecimento — observações com auditoria
         ComboEstabelecimentoObservacaoModule,
+        // Monitoramento dos combos cirúrgicos — retorno das ligações
+        ComboMonitoramentoContatoModule,
         // Combo Estabelecimento — produção mensal (SIA/SIH) por CNES
         ComboProducaoModule,
         // TOMO / RNM — observações com auditoria e anexo de imagens

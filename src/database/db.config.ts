@@ -33,6 +33,7 @@ import { AceleradorSincronizacao } from "../modules/aceleradores/entities/aceler
 import { AceleradorSimdashRegistro } from "../modules/aceleradores/entities/acelerador-simdash-registro.entity";
 import { ComboEquipamentoObservacao } from "../modules/combo-equipamento-observacao/entities/combo-equipamento-observacao.entity";
 import { ComboEquipamentoObservacaoImagem } from "../modules/combo-equipamento-observacao/entities/combo-equipamento-observacao-imagem.entity";
+import { ComboMonitoramentoContato } from "../modules/combo-monitoramento-contato/entities/combo-monitoramento-contato.entity";
 import { ComboEstabelecimentoObservacao } from "../modules/combo-estabelecimento-observacao/entities/combo-estabelecimento-observacao.entity";
 import { ProducaoComboMensal } from "../modules/combo-producao/entities/producao-combo-mensal.entity";
 import { ComboEstabelecimentoObservacaoImagem } from "../modules/combo-estabelecimento-observacao/entities/combo-estabelecimento-observacao-imagem.entity";
@@ -67,7 +68,7 @@ export const DB_ENTITIES: EntityClass[] = [
     AceleradorSincronizacao, AceleradorSimdashRegistro,
     ComboEquipamentoObservacao, ComboEquipamentoObservacaoImagem,
     ComboEstabelecimentoObservacao, ComboEstabelecimentoObservacaoImagem,
-    ProducaoComboMensal,
+    ProducaoComboMensal, ComboMonitoramentoContato,
     TomoObservacao, TomoObservacaoImagem,
     RnmObservacao, RnmObservacaoImagem,
     EquipamentoConvenioSisconv, EquipamentoConvenioSispro,

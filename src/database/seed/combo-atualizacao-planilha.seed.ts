@@ -96,7 +96,11 @@ function cellValue(cell: ExcelJS.Cell): Scalar {
     const value = cell.value as unknown;
     if (value instanceof Date) return value;
     if (value && typeof value === "object") {
-        if ("result" in value) return (value as { result?: Scalar }).result;
+        if ("result" in value) {
+            // Fórmula com erro (#N/A, #REF!) vem como objeto: é vazio, não texto.
+            const resultado = (value as { result?: unknown }).result;
+            return resultado instanceof Date || typeof resultado !== "object" ? resultado as Scalar : undefined;
+        }
         if ("richText" in value) {
             return (value as { richText?: Array<{ text?: string }> }).richText
                 ?.map(part => part.text ?? "")
@@ -112,7 +116,9 @@ function cellValue(cell: ExcelJS.Cell): Scalar {
 
 function text(value: Scalar): string | undefined {
     if (value == null || value === "") return undefined;
+    if (typeof value === "object" && !(value instanceof Date)) return undefined;
     if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) return undefined;
         // Célula de data com 0 vira 30/12/1899 no Excel: é vazio, não data.
         if (value.getUTCFullYear() < 1901) return undefined;
         const day = String(value.getUTCDate()).padStart(2, "0");

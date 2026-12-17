@@ -22,6 +22,7 @@ const MODULO_POR_SEGMENTO: Record<string, ModuloAuditado> = {
     "acelerador-observacoes":            "equipamentos",
     "combo-equipamento-observacoes":     "equipamentos",
     "combo-estabelecimento-observacoes": "equipamentos",
+    "combo-monitoramento-contatos":      "equipamentos",
     "tomo-observacoes":                  "equipamentos",
     "rnm-observacoes":                   "equipamentos",
     "equipamento-convenio":              "equipamentos",

@@ -35,6 +35,8 @@
         "seed:usuarios-transporte-equipamentos": "npx ts-node -r tsconfig-paths/register src/database/seed/usuarios-transporte-equipamentos.seed.ts",
         "seed:vinicius-cedro": "npx ts-node -r tsconfig-paths/register src/database/seed/usuario-vinicius-cedro.seed.ts",
         "seed:gustavo-brito": "npx ts-node -r tsconfig-paths/register src/database/seed/usuario-gustavo-brito.seed.ts",
+        "seed:usuarios-olga-camila": "npx ts-node -r tsconfig-paths/register src/database/seed/usuarios-olga-camila.seed.ts",
+        "seed:producao-combo-sia-sih": "npx ts-node -r tsconfig-paths/register src/database/seed/producao-combo-sia-sih.seed.ts",
         "seed:usuarios-daet-cgae": "npx ts-node -r tsconfig-paths/register src/database/seed/usuarios-daet-cgae.seed.ts",
         "seed:vanessa-santos": "npx ts-node -r tsconfig-paths/register src/database/seed/usuario-vanessa-santos.seed.ts",
         "seed:desativar-usuarios-saida": "npx ts-node -r tsconfig-paths/register src/database/seed/desativar-usuarios-saida.seed.ts",

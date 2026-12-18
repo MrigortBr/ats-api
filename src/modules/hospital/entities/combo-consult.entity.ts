@@ -69,6 +69,10 @@ export class ComboConsult {
     @Column({ name: "delivery_parcel", type: "varchar", nullable: true })
     deliveryParcel!: string | null;
 
+    /** "Total de combo" da planilha: combos destinados ao estabelecimento (repetido nas linhas da mesma estab_key). */
+    @Column({ name: "total_combo", type: "integer", nullable: true })
+    totalCombo!: number | null;
+
     // ── Equipamento ──────────────────────────────────────────────────────────
 
     @Column({ name: "equipment_name", type: "varchar", nullable: true })
